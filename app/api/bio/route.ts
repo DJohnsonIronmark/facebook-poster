@@ -7,7 +7,7 @@ import { IG_USER_ID_RE } from '@/lib/instagram/rules';
 import { cleanBioButtons, cleanBioSlug, cleanBioTitle, slugFromUsername } from '@/lib/bio/rules';
 import { BIO_COLUMNS, type BioSettings } from '@/lib/bio/server';
 
-// Link in bio settings, one per Instagram account linked on the Pages tab.
+// Link in bio settings, one per Instagram account linked on the Platform Connections tab.
 // GET (signed-in): accounts + their settings. PUT (admin/manager): create or update one account's page.
 
 const MISSING_TABLE = new Set(['42P01', 'PGRST205', '42703']);
@@ -74,7 +74,7 @@ export async function PUT(request: NextRequest) {
   const supabase = createServiceClient();
   const { data: linked } = await supabase.from('facebook_pages').select('id').eq('ig_user_id', igUserId).limit(1);
   if (!linked || linked.length === 0) {
-    return NextResponse.json({ error: 'No page on the Pages tab is linked to this Instagram account' }, { status: 400 });
+    return NextResponse.json({ error: 'No page on the Platform Connections tab is linked to this Instagram account' }, { status: 400 });
   }
 
   const { data: previous } = await supabase.from('fb_bio_pages').select('slug').eq('ig_user_id', igUserId).maybeSingle();

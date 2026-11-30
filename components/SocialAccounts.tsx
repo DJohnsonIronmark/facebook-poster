@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { SocialStatus } from '@/lib/social/ui';
 
-// LinkedIn / X on the Pages tab: the connected-accounts panel (connect, reconnect, disconnect) and
+// LinkedIn / X: the connected-accounts panel (Platform Connections tab) (connect, reconnect, disconnect) and
 // the per-page mapping controls (which LinkedIn company page / X account a page posts to).
 // Connecting is a plain navigation to the server's OAuth start route (admin only, enforced there).
 
@@ -110,7 +110,7 @@ export function SocialAccountsPanel({ status, connections, isAdmin, loading, onC
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h2 className="text-lg font-semibold text-gray-900">Connected accounts</h2>
-          <p className="text-sm text-gray-500">LinkedIn admins and X accounts this app posts with. Each page is mapped to one below.</p>
+          <p className="text-sm text-gray-500">LinkedIn admins and X accounts this app posts with. Choose which one each page posts to on the Clients tab.</p>
         </div>
         {isAdmin && (
           <>
@@ -278,7 +278,7 @@ export function LinkedInMappingCell({ page, connections, isAdmin, loadOrgs, onSa
     <div className="flex flex-wrap items-center gap-2 text-xs bg-white border rounded-lg px-2 py-1.5">
       <span className="font-semibold text-[#0a66c2]">LinkedIn</span>
       {active.length === 0 ? (
-        <span className="text-gray-600">Connect a LinkedIn account first (Connected accounts above).</span>
+        <span className="text-gray-600">Connect a LinkedIn account first (Platform Connections tab).</span>
       ) : (
         <>
           <select value={connId} onChange={(e) => void pickConnection(e.target.value)} disabled={busy}

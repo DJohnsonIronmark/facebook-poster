@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { fetchSocialStatus, type SocialStatus } from '@/lib/social/ui';
-import {
-  CONNECT_MESSAGES, LinkedInMappingCell, SocialAccountsPanel, XMappingCell, type LinkedInOrg, type SocialConnection,
-} from './SocialAccounts';
+import { CONNECT_MESSAGES, SocialAccountsPanel, type SocialConnection } from './SocialAccounts';
 
 interface PageRow {
   id: string;
@@ -81,7 +79,6 @@ export default function PagesManager({ onPagesChanged }: { onPagesChanged: () =>
   const [connections, setConnections] = useState<SocialConnection[]>([]);
   const [connectionsLoading, setConnectionsLoading] = useState(true);
   const [socialMessage, setSocialMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-  const orgCache = useRef(new Map<string, LinkedInOrg[]>());
 
   const loadSocial = useCallback(async () => {
     setConnectionsLoading(true);
@@ -96,26 +93,6 @@ export default function PagesManager({ onPagesChanged }: { onPagesChanged: () =>
       // panel shows "no accounts"; the page list still works
     } finally {
       setConnectionsLoading(false);
-    }
-  }, []);
-
-  const loadOrgs = useCallback(async (connectionId: string): Promise<{ orgs: LinkedInOrg[] } | { error: string; needsReauth?: boolean }> => {
-    const cached = orgCache.current.get(connectionId);
-    if (cached) return { orgs: cached };
-    try {
-      const res = await fetch(`/api/linkedin/organizations?connection_id=${encodeURIComponent(connectionId)}`, { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 409 && data.needs_reauth === true) {
-        return { error: typeof data.error === 'string' ? data.error : 'This LinkedIn sign-in has expired.', needsReauth: true };
-      }
-      if (!res.ok) {
-        return { error: res.status === 502 ? 'LinkedIn did not answer. Try again in a minute.' : typeof data.error === 'string' ? data.error : 'Could not load LinkedIn company pages' };
-      }
-      const orgs: LinkedInOrg[] = Array.isArray(data.organizations) ? data.organizations : [];
-      orgCache.current.set(connectionId, orgs);
-      return { orgs };
-    } catch {
-      return { error: 'Could not load LinkedIn company pages' };
     }
   }, []);
 
@@ -196,7 +173,7 @@ export default function PagesManager({ onPagesChanged }: { onPagesChanged: () =>
       const provider = connected || params.get('provider');
       const name = provider === 'x' ? 'X' : provider === 'linkedin' ? 'LinkedIn' : 'Account';
       setSocialMessage(connected
-        ? { kind: 'ok', text: `${name} connected. Map it to pages with the ${name} control on each page below.` }
+        ? { kind: 'ok', text: `${name} connected. Map it to each page on the Clients tab.` }
         : { kind: 'error', text: `${name}: ${CONNECT_MESSAGES[connectError || ''] || `Sign-in failed (${connectError}). Please try again.`}` });
       ['connected', 'connect_error', 'provider'].forEach((k) => params.delete(k));
       window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
@@ -338,7 +315,7 @@ export default function PagesManager({ onPagesChanged }: { onPagesChanged: () =>
         </div>
       )}
       <SocialAccountsPanel status={socialStatus} connections={connections} isAdmin={isAdmin} loading={connectionsLoading}
-        onChanged={() => { orgCache.current.clear(); void loadSocial(); void afterMappingSaved(); }} />
+        onChanged={() => { void loadSocial(); void afterMappingSaved(); }} />
 
       <div className="bg-white rounded-lg shadow p-4 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -529,11 +506,6 @@ export default function PagesManager({ onPagesChanged }: { onPagesChanged: () =>
                 <div className="text-xs text-gray-500">
                   Page ID {p.facebook_page_id}{p.city ? ` · ${p.city}` : ''}{p.client_id ? ` · ${clientName.get(p.client_id) || 'client'}` : ''}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
-                  <FacebookPublishCell page={p} />
-                  <LinkedInMappingCell page={p} connections={connections} isAdmin={isAdmin} loadOrgs={loadOrgs} onSaved={afterMappingSaved} />
-                  <XMappingCell page={p} connections={connections} isAdmin={isAdmin} onSaved={afterMappingSaved} />
-                </div>
               </div>
               <button onClick={() => setEditingId(p.id)} className="px-3 py-1 rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200">Edit</button>
             </li>
@@ -604,18 +576,3 @@ function EditRow({ page, onDone }: { page: PageRow; onDone: (saved: boolean) => 
 }
 
 /** Facebook: whether the app can publish to this page (every page publishes from the app with its own access). */
-function FacebookPublishCell({ page }: { page: PageRow }) {
-  const status = page.fb_publish_ready
-    ? { text: 'ready to publish', cls: 'text-green-700' }
-    : page.fb_token_status === 'needs_reauth'
-      ? { text: 'reconnect needed (Inbox → Connect pages)', cls: 'text-red-700' }
-      : page.fb_token_status
-        ? { text: 'missing posting permission (Inbox → Connect pages)', cls: 'text-amber-700' }
-        : { text: 'not connected (Inbox → Connect pages)', cls: 'text-red-700' };
-  return (
-    <div className="text-xs text-gray-600 flex flex-wrap items-center gap-2">
-      <span className="font-medium text-gray-700">Facebook publishing</span>
-      <span className={status.cls} title={page.fb_publish_problem || ''}>{status.text}</span>
-    </div>
-  );
-}

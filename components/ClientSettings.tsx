@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import SearchableMultiSelect from './SearchableMultiSelect';
+import { PagePlatformList, usePlatformMapping, type LoadOrgs, type MappingPage } from './PagePlatformMappings';
+import type { SocialConnection } from './SocialAccounts';
+import { useAuth } from '@/context/AuthContext';
 import type { FbClient } from '@/lib/review/types';
 
 interface PageRow { id: string; location_name: string; location_number: string | null; facebook_page_id: string; client_id: string | null }
@@ -13,6 +16,9 @@ export default function ClientSettings() {
   const [pages, setPages] = useState<PageRow[]>([]);
   const [newName, setNewName] = useState('');
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
+  const mapping = usePlatformMapping();
 
   const load = useCallback(async () => {
     const res = await fetch('/api/clients', { cache: 'no-store' });
@@ -39,9 +45,12 @@ export default function ClientSettings() {
   return (
     <div className="bg-white rounded-lg shadow p-4 space-y-4">
       <div>
-        <h3 className="font-semibold text-gray-900">Client approval settings</h3>
+        <h3 className="font-semibold text-gray-900">Clients</h3>
         <p className="text-sm text-gray-500">
-          When the workflow is on, drafts for that client&apos;s pages go: team member uploads → account manager reviews &amp; approves → client reviews &amp; approves → everyone gets a &quot;ready to post&quot; confirmation → team member uploads final posts and schedules.
+          Each client&apos;s pages, which LinkedIn and X accounts they post to, and the approval workflow. Connect the accounts themselves on the Platform Connections tab.
+        </p>
+        <p className="text-sm text-gray-500 mt-1">
+          Approval workflow: when the workflow is on, drafts for that client&apos;s pages go: team member uploads → account manager reviews &amp; approves → client reviews &amp; approves → everyone gets a &quot;ready to post&quot; confirmation → team member uploads final posts and schedules.
         </p>
       </div>
       {message && (
@@ -54,17 +63,28 @@ export default function ClientSettings() {
       </div>
       <div className="divide-y">
         {clients.map((c) => (
-          <ClientRow key={c.id} client={c} pages={pages} onSaved={(t) => { setMessage({ kind: 'ok', text: t }); load(); }}
-            onError={(t) => setMessage({ kind: 'error', text: t })} />
+          <ClientRow key={c.id} client={c} pages={pages} onSaved={(t) => { setMessage({ kind: 'ok', text: t }); load(); void mapping.reload(); }}
+            onError={(t) => setMessage({ kind: 'error', text: t })}
+            mappingPages={mapping.pages.filter((p) => p.client_id === c.id)} connections={mapping.connections}
+            isAdmin={isAdmin} loadOrgs={mapping.loadOrgs} onMappingSaved={() => void mapping.reload()} mappingLoading={mapping.loading} />
         ))}
         {clients.length === 0 && <p className="text-sm text-gray-500 py-3">No clients yet.</p>}
       </div>
+      {!mapping.loading && (
+        <div className="pt-2 border-t">
+          <PagePlatformList title="Pages without a client" pages={mapping.pages.filter((p) => !p.client_id)}
+            connections={mapping.connections} isAdmin={isAdmin} loadOrgs={mapping.loadOrgs} onSaved={() => void mapping.reload()}
+            emptyText="Every page belongs to a client." />
+        </div>
+      )}
     </div>
   );
 }
 
-function ClientRow({ client, pages, onSaved, onError }: {
+function ClientRow({ client, pages, onSaved, onError, mappingPages, connections, isAdmin, loadOrgs, onMappingSaved, mappingLoading }: {
   client: FbClient; pages: PageRow[]; onSaved: (msg: string) => void; onError: (msg: string) => void;
+  mappingPages: MappingPage[]; connections: SocialConnection[]; isAdmin: boolean; loadOrgs: LoadOrgs;
+  onMappingSaved: () => void; mappingLoading: boolean;
 }) {
   const [enabled, setEnabled] = useState(client.approval_workflow_enabled);
   const [accountManager, setAccountManager] = useState(client.account_manager_email || '');
@@ -96,7 +116,8 @@ function ClientRow({ client, pages, onSaved, onError }: {
   };
 
   return (
-    <div className="py-4 grid gap-3 md:grid-cols-2">
+    <div className="py-4 space-y-3">
+    <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="font-medium text-gray-900">{client.name}</span>
@@ -117,7 +138,7 @@ function ClientRow({ client, pages, onSaved, onError }: {
         </label>
       </div>
       <div className="space-y-2">
-        <span className="block text-sm text-gray-600">Facebook pages for this client ({pageIds.length})</span>
+        <span className="block text-sm text-gray-600">Pages for this client ({pageIds.length})</span>
         <SearchableMultiSelect options={options} selectedIds={pageIds} onChange={setPageIds} placeholder="Assign pages…" disabled={saving} />
         <div className="flex justify-end">
           <button onClick={save} disabled={saving} className="px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white disabled:opacity-50">
@@ -125,6 +146,12 @@ function ClientRow({ client, pages, onSaved, onError }: {
           </button>
         </div>
       </div>
+    </div>
+    {!mappingLoading && (
+      <PagePlatformList title="Pages & platforms" pages={mappingPages} connections={connections} isAdmin={isAdmin}
+        loadOrgs={loadOrgs} onSaved={onMappingSaved}
+        emptyText="No pages yet. Assign pages above and save, then set each page's LinkedIn and X here." />
+    )}
     </div>
   );
 }

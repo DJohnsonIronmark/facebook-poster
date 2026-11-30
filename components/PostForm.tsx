@@ -533,7 +533,7 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
             location_number: page.location_number || null,
             post_content: contentFor(platform),
             link_url: linkFor(platform),
-            scheduled_for: publishNow ? null : (scheduledFor || null),
+            scheduled_for: publishNow || !scheduledFor ? null : new Date(scheduledFor).toISOString(),
             publish_now: publishNow,
             media_type: mediaTypeFor(platform),
             media_url: mediaFor(platform),
@@ -1114,7 +1114,7 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
     };
     // Example pages are deliberately fake: uploading the template unchanged reports "page not found"
     // for every row and never creates posts on a real client page. Replace with real pages.
-    const EXAMPLE_NOTE = 'EXAMPLE ROW: replace the page with a real one from the Pages tab (or delete this row).';
+    const EXAMPLE_NOTE = 'EXAMPLE ROW: replace the page with a real one from the Platform Connections tab (or delete this row).';
     // Columns: location_number, location_name, platforms, post_content, ig_caption, linkedin_text, x_text,
     //          link_url, (bio_link, inserted below), scheduled_for, media_type, media_file, media_url, notes
     const exampleRows = [
@@ -1125,11 +1125,11 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
       ['0003', 'Example Franchise Location C', 'fb', 'Video post for {{CITY}}.', '', '', '', '', daysOut(96, 9), 'video', 'example-video.mp4', '',
         `FRANCHISE LOCATION, video: media_file = the name of a video you upload with this CSV (MP4/MOV, max 100 MB). Instead of a file you can put a public https link in media_url and leave media_file blank. ${EXAMPLE_NOTE}`],
       ['', 'Example Brand Page', 'fb', 'Text-only post for a non-franchise page.', '', '', '', '', daysOut(96, 11), '', '', '',
-        `NON-FRANCHISE PAGE (e.g. IANA): leave location_number blank and put the page name exactly as on the Pages tab. Text only = leave link_url/media blank. Skip {{CITY}}/{{PHONE}}/{{BASEURL}} unless set for the page. ${EXAMPLE_NOTE}`],
+        `NON-FRANCHISE PAGE (e.g. IANA): leave location_number blank and put the page name exactly as on the Platform Connections tab. Text only = leave link_url/media blank. Skip {{CITY}}/{{PHONE}}/{{BASEURL}} unless set for the page. ${EXAMPLE_NOTE}`],
       ['0004', 'Example Franchise Location D', 'fb,ig', 'Photo post for {{CITY}} on Facebook. Learn more at {{BASEURL}}', 'Photo post for {{CITY}} on Instagram. Link in bio! #homecare #{{CITY}}', '', '', '', daysOut(97, 9), 'photo', 'example-photo.jpg', '',
-        `FACEBOOK + INSTAGRAM: platforms fb,ig makes two linked posts (Facebook and Instagram, reviewed side by side); ig = Instagram only. Instagram needs a photo or video and an Instagram account ID on the page (Pages tab). ig_caption is optional (blank = post_content); max 2,200 characters and 30 hashtags (5 or fewer recommended); links are not clickable on Instagram. Photos are converted to JPEG and center-cropped to 4:5-1.91:1 for Instagram (the Facebook post keeps the original); videos must be MP4/MOV, 3 s to 15 min, ideally 9:16. ${EXAMPLE_NOTE}`],
+        `FACEBOOK + INSTAGRAM: platforms fb,ig makes two linked posts (Facebook and Instagram, reviewed side by side); ig = Instagram only. Instagram needs a photo or video and an Instagram account ID on the page (Platform Connections tab). ig_caption is optional (blank = post_content); max 2,200 characters and 30 hashtags (5 or fewer recommended); links are not clickable on Instagram. Photos are converted to JPEG and center-cropped to 4:5-1.91:1 for Instagram (the Facebook post keeps the original); videos must be MP4/MOV, 3 s to 15 min, ideally 9:16. ${EXAMPLE_NOTE}`],
       ['0005', 'Example Franchise Location E', 'fb,ig,li,x', 'Photo post for {{CITY}} on Facebook. Learn more at {{BASEURL}}', 'Photo post for {{CITY}} on Instagram. Link in bio!', 'Photo post for {{CITY}} on LinkedIn. We are hiring caregivers: {{BASEURL}}', 'Photo post for {{CITY}} on X. {{BASEURL}}', '', daysOut(97, 11), 'photo', 'example-photo.jpg', '',
-        `ALL FOUR PLATFORMS: platforms fb,ig,li,x makes four linked posts reviewed side by side. li = LinkedIn, x = X. LinkedIn needs the page mapped to a LinkedIn company page and X needs an X account (Pages tab). LinkedIn and X use the original photo/video (JPG/PNG/GIF for LinkedIn, JPG/PNG/GIF/WEBP up to 5 MB for X; video MP4). linkedin_text / x_text are optional (blank = post_content); LinkedIn max 3,000 characters; X max 280 with every link counted as 23. ${EXAMPLE_NOTE}`],
+        `ALL FOUR PLATFORMS: platforms fb,ig,li,x makes four linked posts reviewed side by side. li = LinkedIn, x = X. LinkedIn needs the page mapped to a LinkedIn company page and X needs an X account (Clients tab). LinkedIn and X use the original photo/video (JPG/PNG/GIF for LinkedIn, JPG/PNG/GIF/WEBP up to 5 MB for X; video MP4). linkedin_text / x_text are optional (blank = post_content); LinkedIn max 3,000 characters; X max 280 with every link counted as 23. ${EXAMPLE_NOTE}`],
       ['0006', 'Example Franchise Location F', 'li', 'Article post for {{CITY}} on LinkedIn.', '', 'Read our new caregiving guide for {{CITY}} families.', '', '{{BASEURL}}', daysOut(98, 9), '', '', '',
         `LINKEDIN ONLY, article: platforms li. With no photo/video, link_url becomes a LinkedIn article card. linkedin_text overrides post_content for LinkedIn. ${EXAMPLE_NOTE}`],
       ['0007', 'Example Franchise Location G', 'x', 'Text post for {{CITY}} on X.', '', '', 'Now serving {{CITY}}! Call {{PHONE}}.', '', daysOut(98, 11), '', '', '',
@@ -1261,13 +1261,13 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
                     <span className="text-sm text-gray-700">Instagram</span>
                   </label>
                   <label className={`flex items-center gap-2 ${liUnavailable && !wantLi ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                    title={liUnavailable ? 'None of the selected pages has a LinkedIn company page set (Pages tab)' : undefined}>
+                    title={liUnavailable ? 'None of the selected pages has a LinkedIn company page set (Clients tab)' : undefined}>
                     <input type="checkbox" checked={wantLi} onChange={(e) => setWantLi(e.target.checked)} className="w-4 h-4"
                       disabled={submitting || (liUnavailable && !wantLi)} aria-describedby={liUnavailable ? 'liUnavailableHint' : undefined} />
                     <span className="text-sm text-gray-700">LinkedIn</span>
                   </label>
                   <label className={`flex items-center gap-2 ${xUnavailable && !wantX ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                    title={xUnavailable ? 'None of the selected pages has an X account set (Pages tab)' : undefined}>
+                    title={xUnavailable ? 'None of the selected pages has an X account set (Clients tab)' : undefined}>
                     <input type="checkbox" checked={wantX} onChange={(e) => setWantX(e.target.checked)} className="w-4 h-4"
                       disabled={submitting || (xUnavailable && !wantX)} aria-describedby={xUnavailable ? 'xUnavailableHint' : undefined} />
                     <span className="text-sm text-gray-700">X</span>
@@ -1275,12 +1275,12 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
                 </div>
                 {liUnavailable && (
                   <p id="liUnavailableHint" className="mt-1 text-xs text-gray-500">
-                    LinkedIn: none of the selected pages has a LinkedIn company page set with an active connection (Pages tab).
+                    LinkedIn: none of the selected pages has a LinkedIn company page set with an active connection (Clients tab).
                   </p>
                 )}
                 {xUnavailable && (
                   <p id="xUnavailableHint" className="mt-1 text-xs text-gray-500">
-                    X: none of the selected pages has an X account set with an active connection (Pages tab).
+                    X: none of the selected pages has an X account set with an active connection (Clients tab).
                   </p>
                 )}
                 {(wantLi || wantX) && (
@@ -1292,7 +1292,7 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
                 )}
                 {wantIg && (
                   <p className="mt-1 text-xs text-gray-500">
-                    Instagram needs a photo or video and an Instagram account on each page (Pages tab). Photos are converted to JPEG and
+                    Instagram needs a photo or video and an Instagram account on each page (Platform Connections tab). Photos are converted to JPEG and
                     cropped to 4:5–1.91:1 for Instagram; Facebook keeps the original.
                     {!igEnabled && ' Instagram publishing is not enabled yet: Instagram posts can be drafted for client approval but are not scheduled.'}
                   </p>
@@ -2234,7 +2234,7 @@ export default function PostForm({ pages, onPostCreated }: PostFormProps) {
                   until the post is scheduled.
                 </p>
                 <p className="text-sm text-gray-500 mt-1">
-                  Instagram: needs a photo or video and an Instagram account ID on the page (Pages tab); text-only posts aren&apos;t possible.
+                  Instagram: needs a photo or video and an Instagram account ID on the page (Platform Connections tab); text-only posts aren&apos;t possible.
                   Photos are converted to JPEG (max 1440 px wide) and center-cropped to 4:5–1.91:1 when needed; the Facebook post keeps the
                   original. Videos: MP4/MOV, 3 s to 15 min, 9:16 recommended. Links in captions are not clickable; more than 5 hashtags gets a warning.
                   {!igEnabled && ' Instagram publishing is not enabled yet: Instagram posts go through client approval but are held back when the campaign is scheduled.'}

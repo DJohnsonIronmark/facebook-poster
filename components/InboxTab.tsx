@@ -90,8 +90,8 @@ export default function InboxTab({ canAct }: { canAct: boolean }) {
       setMessage({
         kind: saved > 0 ? 'ok' : 'error',
         text: saved > 0
-          ? `Connected ${saved} page${saved === 1 ? '' : 's'} for the inbox.${unmanaged ? ` ${unmanaged} page${unmanaged === 1 ? '' : 's'} on the Pages tab ${unmanaged === 1 ? "isn't" : "aren't"} managed by that Facebook login, so ${unmanaged === 1 ? 'it was' : 'they were'} skipped.` : ''}`
-          : 'That Facebook login doesn\'t manage any of the pages on the Pages tab. Add its pages there first, or connect with a login that manages them.',
+          ? `Connected ${saved} page${saved === 1 ? '' : 's'} for the inbox.${unmanaged ? ` ${unmanaged} page${unmanaged === 1 ? '' : 's'} on the Platform Connections tab ${unmanaged === 1 ? "isn't" : "aren't"} managed by that Facebook login, so ${unmanaged === 1 ? 'it was' : 'they were'} skipped.` : ''}`
+          : 'That Facebook login doesn\'t manage any of the pages on the Platform Connections tab. Add its pages there first, or connect with a login that manages them.',
       });
     } else if (FLAGS[flag]) setMessage(FLAGS[flag]);
     window.history.replaceState(null, '', '/?tab=inbox');
@@ -220,7 +220,7 @@ export default function InboxTab({ canAct }: { canAct: boolean }) {
       {showPages && (
         <div className="bg-white rounded-lg shadow p-4 text-sm">
           <p className="text-xs text-gray-500 mb-2">
-            &quot;Connect pages&quot; signs in with Facebook and connects every page you manage that is already on the Pages tab. Reconnect any time to refresh access.
+            &quot;Connect pages&quot; signs in with Facebook and connects every page you manage that is already on the Platform Connections tab. Reconnect any time to refresh access.
           </p>
           {pages.length === 0 ? <p className="text-gray-500">No pages connected yet.</p> : (
             <ul className="divide-y divide-gray-100">
