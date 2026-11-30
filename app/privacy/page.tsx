@@ -100,6 +100,8 @@ export default function PrivacyPage() {
           <h3 className="font-semibold">What the app changes</h3>
           <ul className="mt-1 list-disc pl-6 space-y-1">
             <li>It creates and edits campaigns, ad sets and ads, their budgets and schedules, and adds performance labels to campaign names.</li>
+            <li>For new lead campaigns, it creates the lead form on the client&apos;s Page and reads the Page&apos;s list of lead forms (form names
+              and settings). It does not read the answers people submit.</li>
             <li>Changes that affect ad delivery are first prepared as a dry run, which an Ironmark team member reviews and approves before
               the change is made.</li>
             <li>It may pause a campaign automatically when the client&apos;s budget for the month has been spent.</li>
