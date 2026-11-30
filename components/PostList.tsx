@@ -54,7 +54,7 @@ export default function PostList({
     }
   };
 
-  // fromPlatform: also delete the published post on Facebook / Instagram (the app record is removed
+  // fromPlatform: also delete the published post on Facebook / Instagram / LinkedIn (the app record is removed
   // only after the platform confirms). Without it, only the app's record goes.
   const handleDelete = async (postId: string, fromPlatform: string | null = null) => {
     const question = fromPlatform
@@ -256,9 +256,10 @@ export default function PostList({
                     )}
                   </button>
                 )}
-                {canEdit && post.status === 'published' && post.facebook_post_id
-                  && ((post.platform || 'facebook') === 'facebook' || post.platform === 'instagram') && (() => {
-                  const where = post.platform === 'instagram' ? 'Instagram' : 'Facebook';
+                {canEdit && post.status === 'published'
+                  && ((((post.platform || 'facebook') === 'facebook' || post.platform === 'instagram') && post.facebook_post_id)
+                    || (post.platform === 'linkedin' && post.platform_post_id)) && (() => {
+                  const where = post.platform === 'instagram' ? 'Instagram' : post.platform === 'linkedin' ? 'LinkedIn' : 'Facebook';
                   return (
                     <button
                       onClick={() => handleDelete(post.id, where)}

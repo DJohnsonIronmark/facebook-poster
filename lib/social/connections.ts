@@ -156,11 +156,11 @@ async function fail(supabase: SupabaseClient, row: ConnectionRow, error: string,
  */
 export async function getAccessToken(supabase: SupabaseClient, connectionId: string, expected?: SocialProvider): Promise<AccessTokenResult> {
   const row = await loadRow(supabase, connectionId);
-  if (!row) return { ok: false, error: 'Connected account not found; reconnect it on the Pages tab', needsReauth: true };
+  if (!row) return { ok: false, error: 'Connected account not found; reconnect it on the Platform Connections tab', needsReauth: true };
   if (expected && row.provider !== expected) return { ok: false, error: 'Page is linked to the wrong kind of account', needsReauth: false };
   const name = providerName(row.provider);
-  if (row.status === 'disconnected') return { ok: false, error: `${name} account was disconnected; reconnect it on the Pages tab`, needsReauth: true };
-  if (row.status === 'needs_reauth') return { ok: false, error: `${name} account needs to be reconnected (Pages tab)`, needsReauth: true };
+  if (row.status === 'disconnected') return { ok: false, error: `${name} account was disconnected; reconnect it on the Platform Connections tab`, needsReauth: true };
+  if (row.status === 'needs_reauth') return { ok: false, error: `${name} account needs to be reconnected (Platform Connections tab)`, needsReauth: true };
   if (fresh(row)) {
     const r = usable(row);
     return r.ok ? r : fail(supabase, row, r.error, true);
@@ -170,10 +170,10 @@ export async function getAccessToken(supabase: SupabaseClient, connectionId: str
   if (!refreshPlain) {
     const expired = !!row.access_expires_at && new Date(row.access_expires_at).getTime() <= Date.now();
     if (!expired) return usable(row); // inside the 5-min margin but still valid: use it
-    return fail(supabase, row, `${name} access expired; reconnect the account on the Pages tab`, true);
+    return fail(supabase, row, `${name} access expired; reconnect the account on the Platform Connections tab`, true);
   }
   if (row.refresh_expires_at && new Date(row.refresh_expires_at).getTime() <= Date.now()) {
-    return fail(supabase, row, `${name} authorization expired; reconnect the account on the Pages tab`, true);
+    return fail(supabase, row, `${name} authorization expired; reconnect the account on the Platform Connections tab`, true);
   }
 
   // Claim the refresh (compare-and-set). Losing means another run is refreshing right now.
@@ -227,7 +227,7 @@ async function waitForOtherRefresh(supabase: SupabaseClient, id: string): Promis
     await sleep(2_000);
     const row = await loadRow(supabase, id);
     if (!row) return { ok: false, error: 'Connected account not found', needsReauth: true };
-    if (row.status !== 'active') return { ok: false, error: `${providerName(row.provider)} account needs to be reconnected (Pages tab)`, needsReauth: true };
+    if (row.status !== 'active') return { ok: false, error: `${providerName(row.provider)} account needs to be reconnected (Platform Connections tab)`, needsReauth: true };
     if (fresh(row)) return usable(row);
   }
   return { ok: false, error: 'Token refresh is in progress elsewhere; try again in a minute', needsReauth: false };

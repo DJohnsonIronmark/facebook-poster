@@ -346,7 +346,7 @@ export async function linkedinCreatePost(token: string, input: { orgId: string; 
   return urn;
 }
 
-/** Deletes a post by URN (helper; not wired to the UI). */
+/** Deletes a post by URN (used by "Delete from LinkedIn", lib/social/platformDelete.ts). */
 export async function deleteLinkedInPost(token: string, postUrn: string): Promise<void> {
   await request(`${API}/rest/posts/${encodeURIComponent(postUrn)}`, {
     method: 'DELETE', headers: restHeaders(token), label: 'LinkedIn delete post',

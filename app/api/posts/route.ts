@@ -232,16 +232,16 @@ export async function DELETE(request: NextRequest) {
     if (owner && !canSeePage(scoped.scope, String((owner as { facebook_page_id: string }).facebook_page_id))) return noPageAccess();
   }
 
-  // ?from_platform=1: delete the published post on Facebook / Instagram first; the app's record is
+  // ?from_platform=1: delete the published post on Facebook / Instagram / LinkedIn first; the app's record is
   // only removed once the platform has deleted it, so a refusal never leaves a live post untracked.
   const fromPlatform = new URL(request.url).searchParams.get('from_platform') === '1';
   let alreadyGone = false;
   if (fromPlatform) {
     const { data: post } = await supabase.from('facebook_scheduled_posts')
-      .select('id, status, platform, facebook_page_id, facebook_post_id').eq('id', postId).maybeSingle();
+      .select('id, status, platform, facebook_page_id, facebook_post_id, platform_post_id').eq('id', postId).maybeSingle();
     if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     if (post.status !== 'published') {
-      return NextResponse.json({ error: 'Only published posts can be deleted from Facebook / Instagram' }, { status: 409 });
+      return NextResponse.json({ error: 'Only published posts can be deleted from the platform' }, { status: 409 });
     }
     const result = await deleteFromPlatform(supabase, post);
     if (!result.ok) return NextResponse.json({ error: result.message }, { status: result.status });
